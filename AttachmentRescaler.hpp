@@ -12,13 +12,20 @@
 class AttachmentRescaler : public BakkesMod::Plugin::BakkesModPlugin
 {
 private:
+	bool ClassesSafe = false;
+	int32_t TopperSlot = -1;
+	int32_t AntennaSlot = -1;
+
+private:
 	std::shared_ptr<int32_t> Enabled;
-	std::shared_ptr<float> Scale;
+	std::shared_ptr<float> TopperScale;
+	std::shared_ptr<float> AntennaScale;
 
 public:
 	bool AreGObjectsValid();
 	bool AreGNamesValid();
+	bool LoadClasses();
 	virtual void onLoad();
 	virtual void onUnload();
-	void HandleAssetLoader(ActorWrapper caller, void* params, const std::string& functionName);
+	void HandleAssetLoaded(ActorWrapper caller, void* params, const std::string& functionName);
 };

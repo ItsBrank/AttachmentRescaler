@@ -6,7 +6,7 @@
 # =================================================================================================== #
 */
 
-BAKKESMOD_PLUGIN(AttachmentRescaler, "BranK's Attachment Rescaler", "1.0", PERMISSION_ALL)
+BAKKESMOD_PLUGIN(AttachmentRescaler, "ItsBranK's Attachment Rescaler", "1.0", PLUGINTYPE_THREADED)
 
 bool AttachmentRescaler::AreGObjectsValid()
 {
@@ -34,6 +34,25 @@ bool AttachmentRescaler::AreGNamesValid()
 	return false;
 }
 
+bool AttachmentRescaler::LoadClasses()
+{
+	UGameData_TA* gameData = Utils::GetDefaultInstanceOf<UGameData_TA>();
+
+	if (gameData && gameData->HatSlot && gameData->AntennaSlot)
+	{
+		TopperSlot = gameData->HatSlot->SlotIndex;
+		AntennaSlot = gameData->AntennaSlot->SlotIndex;
+
+		ClassesSafe = true;
+	}
+	else
+	{
+		ClassesSafe = false;
+	}
+
+	return ClassesSafe;
+}
+
 void AttachmentRescaler::onLoad()
 {
 	GObjects = reinterpret_cast<TArray<UObject*>*>(Utils::FindPattern(GetModuleHandleA("RocketLeague.exe"), GObjects_Pattern, GObjects_Mask));
@@ -41,13 +60,22 @@ void AttachmentRescaler::onLoad()
 
 	if (AreGObjectsValid() && AreGNamesValid())
 	{
-		Enabled = std::make_shared<int32_t>(0);
-		Scale = std::make_shared<float>(1.f);
+		if (LoadClasses())
+		{
+			Enabled = std::make_shared<int32_t>(0);
+			TopperScale = std::make_shared<float>(1.f);
+			AntennaScale = std::make_shared<float>(1.f);
 
-		cvarManager->registerCvar("rescaler_enabled", "0", "Enable/disable Attachment Rescaler.", true, true, 0, true, 1).bindTo(Enabled);
-		cvarManager->registerCvar("rescaler_multiplier", "1", "The amount you want scale toppers/antenna scales.", true, true, 1.f, true, 100.f).bindTo(Scale);
+			cvarManager->registerCvar("rescaler_enabled", "0", "Enable/disable Attachment Rescaler.", true, true, 0, true, 1).bindTo(Enabled);
+			cvarManager->registerCvar("rescaler_topper_scale", "1", "The amount you want scale toppers.", true, true, 1.f, true, 100.f).bindTo(TopperScale);
+			cvarManager->registerCvar("rescaler_antenna_scale", "1", "The amount you want scale antennas.", true, true, 1.f, true, 100.f).bindTo(AntennaScale);
 
-		gameWrapper->HookEventWithCaller<ActorWrapper>("Function TAGame.ProductLoader_TA.HandleAssetLoaded", std::bind(&AttachmentRescaler::HandleAssetLoader, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+			gameWrapper->HookEventWithCaller<ActorWrapper>("Function TAGame.ProductLoader_TA.HandleAssetLoaded", std::bind(&AttachmentRescaler::HandleAssetLoaded, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+		}
+		else
+		{
+			cvarManager->log("(onLoad) Error: RLSDK instances are wrong, please contact ItsBranK if he doesn't already know!");
+		}
 	}
 	else
 	{
@@ -57,24 +85,55 @@ void AttachmentRescaler::onLoad()
 
 void AttachmentRescaler::onUnload()
 {
+	std::vector<UProductAsset_Attachment_TA*> attachments = Utils::GetAllInstancesOf<UProductAsset_Attachment_TA>();
+
+	for (UProductAsset_Attachment_TA* attachment : attachments)
+	{
+		if (attachment)
+		{
+			for (FProductAttachment& prodAttachment : attachment->Attachments)
+			{
+				prodAttachment.Scale = 1.f;
+			}
+		}
+	}
+
 	gameWrapper->UnhookEvent("Function TAGame.ProductLoader_TA.HandleAssetLoaded");
 }
 
-void AttachmentRescaler::HandleAssetLoader(ActorWrapper caller, void* params, const std::string& functionName)
+void AttachmentRescaler::HandleAssetLoaded(ActorWrapper caller, void* params, const std::string& functionName)
 {
-	if (params)
+	if (ClassesSafe)
 	{
-		if (*Enabled && *Scale > 1.f)
+		if (params)
 		{
-			FAssetLoadResult* loadResult = reinterpret_cast<FAssetLoadResult*>(params);
-
-			if (loadResult->Asset && loadResult->Asset->IsA(UProductAsset_Attachment_TA::StaticClass()))
+			if (*Enabled && (*TopperScale > 1.f || *AntennaScale > 1.f))
 			{
-				UProductAsset_Attachment_TA* attachment = reinterpret_cast<UProductAsset_Attachment_TA*>(loadResult->Asset);
+				FAssetLoadResult* loadResult = reinterpret_cast<FAssetLoadResult*>(params);
 
-				for (FProductAttachment& prodAttachment : attachment->Attachments)
+				if (loadResult->Asset && loadResult->Asset->IsA(UProductAsset_Attachment_TA::StaticClass()))
 				{
-					prodAttachment.Scale = *Scale;
+					UProduct_TA* product = loadResult->Asset->GetProduct();
+
+					if (product)
+					{
+						UProductAsset_Attachment_TA* attachment = reinterpret_cast<UProductAsset_Attachment_TA*>(loadResult->Asset);
+	
+						if (product->Slot->SlotIndex == TopperSlot)
+						{
+							for (FProductAttachment& prodAttachment : attachment->Attachments)
+							{
+								prodAttachment.Scale = *TopperScale;
+							}
+						}
+						else if (product->Slot->SlotIndex == AntennaSlot)
+						{
+							for (FProductAttachment& prodAttachment : attachment->Attachments)
+							{
+								prodAttachment.Scale = *AntennaScale;
+							}
+						}
+					}
 				}
 			}
 		}
