@@ -27,5 +27,6 @@ public:
 	bool LoadClasses();
 	virtual void onLoad();
 	virtual void onUnload();
+	void RescaleAttachment(class UProductAsset_Attachment_TA* productAttachment, const float topperScale, const float antennaScale);
 	void HandleAssetLoaded(ActorWrapper caller, void* params, const std::string& functionName);
 };

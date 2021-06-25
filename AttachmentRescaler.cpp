@@ -6,7 +6,7 @@
 # =================================================================================================== #
 */
 
-BAKKESMOD_PLUGIN(AttachmentRescaler, "ItsBranK's Attachment Rescaler", "1.0", PLUGINTYPE_THREADED)
+BAKKESMOD_PLUGIN(AttachmentRescaler, "ItsBranK's Attachment Rescaler", "1.1", PLUGINTYPE_THREADED)
 
 bool AttachmentRescaler::AreGObjectsValid()
 {
@@ -85,20 +85,49 @@ void AttachmentRescaler::onLoad()
 
 void AttachmentRescaler::onUnload()
 {
+	gameWrapper->UnhookEvent("Function TAGame.ProductLoader_TA.HandleAssetLoaded");
+
 	std::vector<UProductAsset_Attachment_TA*> attachments = Utils::GetAllInstancesOf<UProductAsset_Attachment_TA>();
 
 	for (UProductAsset_Attachment_TA* attachment : attachments)
 	{
 		if (attachment)
 		{
-			for (FProductAttachment& prodAttachment : attachment->Attachments)
+			RescaleAttachment(attachment, 1.f, 1.f);
+		}
+	}
+}
+
+void AttachmentRescaler::RescaleAttachment(class UProductAsset_Attachment_TA* productAttachment, const float topperScale, const float antennaScale)
+{
+	if (ClassesSafe)
+	{
+		if (*Enabled && (topperScale >= 1.f || antennaScale >= 1.f))
+		{
+			if (productAttachment)
 			{
-				prodAttachment.Scale = 1.f;
+				UProduct_TA* product = productAttachment->GetProduct();
+
+				if (product)
+				{
+					if (product->Slot->SlotIndex == TopperSlot)
+					{
+						for (FProductAttachment& prodAttachment : productAttachment->Attachments)
+						{
+							prodAttachment.Scale = topperScale;
+						}
+					}
+					else if (product->Slot->SlotIndex == AntennaSlot)
+					{
+						for (FProductAttachment& prodAttachment : productAttachment->Attachments)
+						{
+							prodAttachment.Scale = antennaScale;
+						}
+					}
+				}
 			}
 		}
 	}
-
-	gameWrapper->UnhookEvent("Function TAGame.ProductLoader_TA.HandleAssetLoaded");
 }
 
 void AttachmentRescaler::HandleAssetLoaded(ActorWrapper caller, void* params, const std::string& functionName)
@@ -107,33 +136,14 @@ void AttachmentRescaler::HandleAssetLoaded(ActorWrapper caller, void* params, co
 	{
 		if (params)
 		{
-			if (*Enabled && (*TopperScale > 1.f || *AntennaScale > 1.f))
+			if (*Enabled && (*TopperScale >= 1.f || *AntennaScale >= 1.f))
 			{
 				FAssetLoadResult* loadResult = reinterpret_cast<FAssetLoadResult*>(params);
 
 				if (loadResult->Asset && loadResult->Asset->IsA(UProductAsset_Attachment_TA::StaticClass()))
 				{
-					UProduct_TA* product = loadResult->Asset->GetProduct();
-
-					if (product)
-					{
-						UProductAsset_Attachment_TA* attachment = reinterpret_cast<UProductAsset_Attachment_TA*>(loadResult->Asset);
-	
-						if (product->Slot->SlotIndex == TopperSlot)
-						{
-							for (FProductAttachment& prodAttachment : attachment->Attachments)
-							{
-								prodAttachment.Scale = *TopperScale;
-							}
-						}
-						else if (product->Slot->SlotIndex == AntennaSlot)
-						{
-							for (FProductAttachment& prodAttachment : attachment->Attachments)
-							{
-								prodAttachment.Scale = *AntennaScale;
-							}
-						}
-					}
+					UProductAsset_Attachment_TA* productAttachment = reinterpret_cast<UProductAsset_Attachment_TA*>(loadResult->Asset);
+					RescaleAttachment(productAttachment, *TopperScale, *AntennaScale);
 				}
 			}
 		}
