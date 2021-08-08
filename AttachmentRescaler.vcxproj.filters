@@ -166,8 +166,5 @@
     <ClCompile Include="RLSDK\SDK_HEADERS\XAudio2_classes.cpp">
       <Filter>RLSDK\SDK_HEADERS</Filter>
     </ClCompile>
-    <ClCompile Include="RLSDK\Utils.cpp">
-      <Filter>RLSDK</Filter>
-    </ClCompile>
   </ItemGroup>
 </Project>

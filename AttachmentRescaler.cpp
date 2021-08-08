@@ -6,7 +6,7 @@
 # =================================================================================================== #
 */
 
-BAKKESMOD_PLUGIN(AttachmentRescaler, "ItsBranK's Attachment Rescaler", "1.1", PLUGINTYPE_THREADED)
+BAKKESMOD_PLUGIN(AttachmentRescaler, "ItsBranK's Attachment Rescaler", "1.2", PLUGINTYPE_THREADED)
 
 bool AttachmentRescaler::AreGObjectsValid()
 {
@@ -55,8 +55,9 @@ bool AttachmentRescaler::LoadClasses()
 
 void AttachmentRescaler::onLoad()
 {
-	GObjects = reinterpret_cast<TArray<UObject*>*>(Utils::FindPattern(GetModuleHandleA("RocketLeague.exe"), GObjects_Pattern, GObjects_Mask));
-	GNames = reinterpret_cast<TArray<FNameEntry*>*>(Utils::FindPattern(GetModuleHandleA("RocketLeague.exe"), GNames_Pattern, GNames_Mask));
+	GObjects = reinterpret_cast<TArray<UObject*>*>(Utils::FindPattern(GetModuleHandleW(NULL), GObjects_Pattern, GObjects_Mask));
+	GNames = reinterpret_cast<TArray<FNameEntry*>*>(Utils::FindPattern(GetModuleHandleW(NULL), GNames_Pattern, GNames_Mask));
+
 
 	if (AreGObjectsValid() && AreGNamesValid())
 	{
@@ -67,8 +68,8 @@ void AttachmentRescaler::onLoad()
 			AntennaScale = std::make_shared<float>(1.f);
 
 			cvarManager->registerCvar("rescaler_enabled", "0", "Enable/disable Attachment Rescaler.", true, true, 0, true, 1).bindTo(Enabled);
-			cvarManager->registerCvar("rescaler_topper_scale", "1", "The amount you want scale toppers.", true, true, 1.f, true, 100.f).bindTo(TopperScale);
-			cvarManager->registerCvar("rescaler_antenna_scale", "1", "The amount you want scale antennas.", true, true, 1.f, true, 100.f).bindTo(AntennaScale);
+			cvarManager->registerCvar("rescaler_topper_scale", "1", "The amount you want scale toppers.", true, true, 0.1f, true, 100.f).bindTo(TopperScale);
+			cvarManager->registerCvar("rescaler_antenna_scale", "1", "The amount you want scale antennas.", true, true, 0.1f, true, 100.f).bindTo(AntennaScale);
 
 			gameWrapper->HookEventWithCaller<ActorWrapper>("Function TAGame.ProductLoader_TA.HandleAssetLoaded", std::bind(&AttachmentRescaler::HandleAssetLoaded, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 		}
@@ -98,7 +99,7 @@ void AttachmentRescaler::onUnload()
 	}
 }
 
-void AttachmentRescaler::RescaleAttachment(class UProductAsset_Attachment_TA* productAttachment, const float topperScale, const float antennaScale)
+void AttachmentRescaler::RescaleAttachment(class UProductAsset_Attachment_TA* productAttachment, float topperScale, float antennaScale)
 {
 	if (ClassesSafe)
 	{
@@ -136,7 +137,7 @@ void AttachmentRescaler::HandleAssetLoaded(ActorWrapper caller, void* params, co
 	{
 		if (params)
 		{
-			if (*Enabled && (*TopperScale >= 1.f || *AntennaScale >= 1.f))
+			if (*Enabled && (*TopperScale >= 0.1f || *AntennaScale >= 0.1f))
 			{
 				FAssetLoadResult* loadResult = reinterpret_cast<FAssetLoadResult*>(params);
 

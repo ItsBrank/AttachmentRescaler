@@ -195,7 +195,6 @@
     <ClCompile Include="RLSDK\SDK_HEADERS\TAGame_classes.cpp" />
     <ClCompile Include="RLSDK\SDK_HEADERS\WinDrv_classes.cpp" />
     <ClCompile Include="RLSDK\SDK_HEADERS\XAudio2_classes.cpp" />
-    <ClCompile Include="RLSDK\Utils.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
